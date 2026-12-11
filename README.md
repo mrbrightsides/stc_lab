@@ -69,12 +69,14 @@ Server Express menyajikan antarmuka Vite sekaligus endpoint pengujian EVM beriku
 ## Struktur Direktori Utama
 
 ```text
+├── api/                       # Vercel Serverless Functions (/api/contracts/defaults, compile, benchmark, attack, block-packing)
 ├── file sol/                  # Berkas Solidity asli & skrip referensi pengujian (Orig.t.sol)
 ├── public/assets/aistudio/    # Artefak rujukan historis (hasil Foundry/Anvil, lampiran)
 ├── server/
 │   ├── contracts.ts           # Pemuatan V1 (asli/REKONSTRUKSI) & sumber kontrak V2 Hardened
 │   └── evmEngine.ts           # Kompilasi solc, sandbox EthereumJS VM, attack suite, block packing
-├── server.ts                  # Entry point server Express + middleware Vite
+├── server.ts                  # Entry point server Express + middleware Vite (lokal / container)
+├── vercel.json                # Konfigurasi timeout serverless & penyertaan direktori file sol/ di Vercel
 ├── src/
 │   ├── components/            # GasLabView, TrustBoundaryView, EvidenceHubView, BlockPackingView
 │   ├── data/                  # Data acuan baseline dan hasil instrumen empiris
@@ -104,6 +106,15 @@ npm run build
 # 4. Jalankan server produksi
 npm start
 ```
+
+---
+
+## Deploy ke Vercel
+
+Proyek ini mendukung deployment langsung ke Vercel menggunakan *Framework Preset* **Vite** (`npm run build` → `dist/`) dan *Vercel Serverless Functions* di direktori `api/`:
+
+- Pastikan **Framework Preset** di Vercel diset ke `Vite` (atau **Output Directory** = `dist` dan **Build Command** = `npm run build`).
+- Seluruh endpoint `/api/*` otomatis dilayani oleh fungsi di folder `api/` dengan `maxDuration: 60` dan `includeFiles: "file sol/**"` pada `vercel.json` agar kompilasi `solc` dan eksekusi EVM (`@ethereumjs/vm`) berjalan penuh di *cloud*.
 
 ---
 

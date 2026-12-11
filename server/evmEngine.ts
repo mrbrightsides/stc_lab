@@ -1,3 +1,4 @@
+import { createBlock } from '@ethereumjs/block';
 import { Common, Hardfork, Mainnet } from '@ethereumjs/common';
 import { createLegacyTx } from '@ethereumjs/tx';
 import {
@@ -10,7 +11,7 @@ import {
 } from '@ethereumjs/util';
 import { createVM, runTx, type VM } from '@ethereumjs/vm';
 import { AbiCoder, Interface, keccak256, toUtf8Bytes } from 'ethers';
-import { createRequire } from 'module';
+import solc from 'solc';
 import type {
   AttackModeResult,
   AttackSuiteResponse,
@@ -32,22 +33,8 @@ import type {
   GasStatistics,
   OrigSecurityCheck,
   SlotPackingSnapshot,
-} from '../src/types/lab.ts';
-import { getDefaultV1Contracts, HARDENED_V2_SOURCES } from './contracts.ts';
-
-const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const solc = require('solc') as {
-  version: () => string;
-  compile: (input: string) => string;
-};
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { createBlock } = require('@ethereumjs/block') as {
-  createBlock: (
-    data?: { header?: { timestamp?: bigint; number?: bigint; gasLimit?: bigint } },
-    opts?: { common: Common },
-  ) => unknown;
-};
+} from '../src/types/lab';
+import { getDefaultV1Contracts, HARDENED_V2_SOURCES } from './contracts';
 
 interface CompiledArtifact {
   contractName: string;

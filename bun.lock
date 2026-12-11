@@ -5,6 +5,7 @@
     "": {
       "name": "react-example",
       "dependencies": {
+        "@ethereumjs/block": "10.1.3",
         "@ethereumjs/blockchain": "10.1.3",
         "@ethereumjs/common": "10.1.3",
         "@ethereumjs/statemanager": "10.1.3",

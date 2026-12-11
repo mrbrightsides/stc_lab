@@ -1,11 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import type { ContractKey, ContractSourceFile } from '../src/types/lab.ts';
+import type { ContractKey, ContractSourceFile } from '../src/types/lab';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ORIGINAL_SOL_DIR = path.resolve(__dirname, '../file sol');
+const ORIGINAL_SOL_DIR =
+  [
+    path.resolve(__dirname, '../file sol'),
+    path.resolve(process.cwd(), 'file sol'),
+  ].find((dir) => fs.existsSync(dir)) ?? path.resolve(__dirname, '../file sol');
 
 function loadOriginalSolOrFallback(
   key: ContractKey,

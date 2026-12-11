@@ -9,18 +9,18 @@ import type {
   ContractKey,
   ContractOrigin,
   CoreAttackId,
-} from './src/types/lab.ts';
+} from './src/types/lab';
 import {
   getDefaultV1Contracts,
   getV2SourceFiles,
   RECONSTRUCTED_V1_CONTRACTS,
-} from './server/contracts.ts';
+} from './server/contracts';
 import {
   compileAllContracts,
   runBlockPackingSimulation,
   runCoreAttackSuite,
   runGasBenchmark,
-} from './server/evmEngine.ts';
+} from './server/evmEngine';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
