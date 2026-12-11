@@ -2,25 +2,18 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 import type {
   BenchmarkConfig,
   CompilerSettings,
   ContractKey,
   ContractOrigin,
   CoreAttackId,
-} from './src/types/lab';
+} from './src/types/lab.ts';
 import {
   getDefaultV1Contracts,
   getV2SourceFiles,
   RECONSTRUCTED_V1_CONTRACTS,
-} from './server/contracts';
-import {
-  compileAllContracts,
-  runBlockPackingSimulation,
-  runCoreAttackSuite,
-  runGasBenchmark,
-} from './server/evmEngine';
+} from './server/contracts.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,9 +24,19 @@ const DEFAULT_COMPILER: CompilerSettings = {
   optimizerRuns: 200,
 };
 
+let evmEnginePromise: Promise<typeof import('./server/evmEngine.ts')> | null = null;
+function getEvmEngine() {
+  evmEnginePromise ??= import('./server/evmEngine.ts');
+  return evmEnginePromise;
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
+
+  app.get('/healthz', (_req, res) => {
+    res.json({ ok: true });
+  });
 
   // Return default V1 sources (/file sol/ asli when present, else REKONSTRUKSI), REKONSTRUKSI backups, and hardened V2 .sol files
   app.get('/api/contracts/defaults', (_req, res) => {
@@ -46,7 +49,7 @@ async function startServer() {
   });
 
   // Compile V1 (uploaded or REKONSTRUKSI) + V2 contracts with solc
-  app.post('/api/compile', (req, res) => {
+  app.post('/api/compile', async (req, res) => {
     try {
       const settings: CompilerSettings = {
         evmHardfork: req.body?.settings?.evmHardfork === 'paris' ? 'paris' : 'shanghai',
@@ -56,6 +59,7 @@ async function startServer() {
       const customV1 = req.body?.customV1 as
         | Partial<Record<ContractKey, { source: string; fileName?: string; origin?: ContractOrigin }>>
         | undefined;
+      const { compileAllContracts } = await getEvmEngine();
       const out = compileAllContracts(settings, customV1);
       res.json(out);
     } catch (err) {
@@ -81,6 +85,7 @@ async function startServer() {
         | Partial<Record<ContractKey, { source: string; fileName?: string; origin?: ContractOrigin }>>
         | undefined;
 
+      const { runGasBenchmark } = await getEvmEngine();
       const result = await runGasBenchmark(config, customV1);
       res.json(result);
     } catch (err) {
@@ -88,7 +93,7 @@ async function startServer() {
     }
   });
 
-  // Run 6 Core Attacks in Trust Boundary Lab
+  // Run 8 Core Attacks in Trust Boundary Lab
   app.post('/api/attack', async (req, res) => {
     try {
       const body = req.body ?? {};
@@ -104,6 +109,7 @@ async function startServer() {
         | Partial<Record<ContractKey, { source: string; fileName?: string; origin?: ContractOrigin }>>
         | undefined;
 
+      const { runCoreAttackSuite } = await getEvmEngine();
       const result = await runCoreAttackSuite(settings, attackIds, customV1);
       res.json(result);
     } catch (err) {
@@ -112,7 +118,7 @@ async function startServer() {
   });
 
   // Run Measured-Gas Block Packing Simulation (non-empirical)
-  app.post('/api/block-packing', (req, res) => {
+  app.post('/api/block-packing', async (req, res) => {
     try {
       const body = req.body ?? {};
       const seriesInputs = Array.isArray(body.seriesInputs) ? body.seriesInputs : [];
@@ -130,6 +136,7 @@ async function startServer() {
         });
       }
 
+      const { runBlockPackingSimulation } = await getEvmEngine();
       const out = runBlockPackingSimulation(seriesInputs, solcVersion, settings, {
         slotSeconds,
         blockGasLimit,
@@ -142,13 +149,19 @@ async function startServer() {
     }
   });
 
-  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.join(__dirname, 'dist'));
+  const distDir = path.join(__dirname, 'dist');
+  const hasDist = fs.existsSync(path.join(distDir, 'index.html'));
+  const isDevEnv =
+    process.env.NODE_ENV === 'development' || process.env.npm_lifecycle_event === 'dev';
+  const isProd = process.env.NODE_ENV === 'production' || (!isDevEnv && hasDist);
+
   if (isProd) {
-    app.use(express.static(path.join(__dirname, 'dist')));
-    app.get('/{*splat}', (_req, res) => {
-      res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BlockPackingView } from './components/BlockPackingView';
 import { EvidenceHubView } from './components/EvidenceHubView';
 import { GasLabView } from './components/GasLabView';
@@ -44,6 +44,16 @@ function safeLoadJson<T>(key: string): T | null {
     return JSON.parse(raw) as T;
   } catch {
     return null;
+  }
+}
+
+async function parseApiJson<T>(res: Response): Promise<T> {
+  const raw = await res.text();
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    const snippet = raw.replace(/\s+/g, ' ').trim().slice(0, 140);
+    throw new Error(`HTTP ${res.status}: ${snippet || res.statusText || 'Respons server bukan JSON'}`);
   }
 }
 
@@ -123,7 +133,7 @@ export default function App() {
             customV1: buildCustomV1Payload(sourcesOverride ?? v1Contracts),
           }),
         });
-        const data = (await res.json()) as CompileResponse;
+        const data = await parseApiJson<CompileResponse>(res);
         setCompileResult(data);
       } catch {
         // Ignore transient compile error in background init
@@ -134,18 +144,20 @@ export default function App() {
     [buildCustomV1Payload, compiler, v1Contracts],
   );
 
+  const defaultsLoadedRef = useRef(false);
+
   // Load default V1 contracts (/file sol/ asli + REKONSTRUKSI backups) on mount
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const res = await fetch('/api/contracts/defaults');
-        const data = (await res.json()) as {
+        const data = await parseApiJson<{
           ok: boolean;
           contracts: ContractSourceFile[];
           reconstructed?: ContractSourceFile[];
           v2Sources?: Array<{ key: string; fileName: string; source: string }>;
-        };
+        }>(res);
         if (!data.ok || cancelled) return;
 
         if (data.v2Sources) {
@@ -168,17 +180,19 @@ export default function App() {
           setDefaultReconstructed(originalsMap);
         }
 
-        setV1Contracts((prev) => {
-          const merged = { ...originalsMap };
-          (Object.keys(originalsMap) as ContractKey[]).forEach((k) => {
-            if (prev[k]?.source.trim().length > 0) {
-              merged[k] = prev[k];
-            }
-          });
-          localStorage.setItem(STORAGE_V1_KEY, JSON.stringify(merged));
-          void compileContracts(compiler, merged);
-          return merged;
+        const stored = safeLoadJson<Record<ContractKey, ContractSourceFile>>(STORAGE_V1_KEY);
+        const merged = { ...originalsMap };
+        (Object.keys(originalsMap) as ContractKey[]).forEach((k) => {
+          if (stored?.[k]?.source.trim().length) {
+            merged[k] = stored[k];
+          }
         });
+        localStorage.setItem(STORAGE_V1_KEY, JSON.stringify(merged));
+        setV1Contracts(merged);
+        if (!defaultsLoadedRef.current) {
+          defaultsLoadedRef.current = true;
+          void compileContracts(compiler, merged);
+        }
       } catch {
         // Server unavailable transiently
       }
@@ -253,7 +267,7 @@ export default function App() {
             seed: config?.seed ?? 20261219,
           }),
         });
-        const data = (await res.json()) as BlockPackingResponse & { error?: string };
+        const data = await parseApiJson<BlockPackingResponse & { error?: string }>(res);
         if (!data.ok) {
           setPackingError(data.error ?? 'Gagal menjalankan simulasi pengemasan blok.');
           return;
@@ -288,7 +302,7 @@ export default function App() {
             customV1: buildCustomV1Payload(v1Contracts),
           }),
         });
-        const data = (await res.json()) as BenchmarkResponse & { error?: string };
+        const data = await parseApiJson<BenchmarkResponse & { error?: string }>(res);
         if (!data.ok && data.rows.length === 0) {
           setBenchmarkError(data.errors?.join(' | ') ?? data.error ?? 'Kompilasi/eksekusi gagal.');
           return;
@@ -320,7 +334,7 @@ export default function App() {
             customV1: buildCustomV1Payload(v1Contracts),
           }),
         });
-        const data = (await res.json()) as AttackSuiteResponse & { error?: string };
+        const data = await parseApiJson<AttackSuiteResponse & { error?: string }>(res);
         if (!data.ok) {
           setAttackError(data.error ?? 'Gagal menjalankan simulasi serangan.');
           return;

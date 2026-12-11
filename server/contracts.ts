@@ -1,10 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import type { ContractKey, ContractSourceFile } from '../src/types/lab';
+import type { ContractKey, ContractSourceFile } from '../src/types/lab.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename =
+  typeof import.meta !== 'undefined' &&
+  typeof import.meta.url === 'string' &&
+  import.meta.url.startsWith('file:')
+    ? fileURLToPath(import.meta.url)
+    : '';
+const __dirname = __filename ? path.dirname(__filename) : process.cwd();
 const ORIGINAL_SOL_DIR =
   [
     path.resolve(__dirname, '../file sol'),
@@ -30,8 +35,22 @@ function loadOriginalSolOrFallback(
       }
     }
   } catch {
-    // fallback to REKONSTRUKSI
+    // fallback to build-bundled or REKONSTRUKSI
   }
+
+  const bundledMap = (
+    globalThis as { __STC_BUNDLED_SOL__?: Record<string, string> }
+  ).__STC_BUNDLED_SOL__;
+  const bundledSource = bundledMap?.[fileName];
+  if (typeof bundledSource === 'string' && bundledSource.trim().length > 0) {
+    return {
+      key,
+      fileName,
+      origin: 'uploaded',
+      source: bundledSource,
+    };
+  }
+
   return { ...fallback };
 }
 

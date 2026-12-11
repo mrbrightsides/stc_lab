@@ -33,8 +33,8 @@ import type {
   GasStatistics,
   OrigSecurityCheck,
   SlotPackingSnapshot,
-} from '../src/types/lab';
-import { getDefaultV1Contracts, HARDENED_V2_SOURCES } from './contracts';
+} from '../src/types/lab.ts';
+import { getDefaultV1Contracts, HARDENED_V2_SOURCES } from './contracts.ts';
 
 interface CompiledArtifact {
   contractName: string;
