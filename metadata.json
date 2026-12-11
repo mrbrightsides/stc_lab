@@ -1,0 +1,8 @@
+{
+  "name": "Remix STC Lab — Smart Contract \u0026 Trust Boundary Workbench",
+  "description": "Laboratorium eksperimen smart contract, pengukuran gasUsed EVM, dan pengujian trust boundary untuk disertasi SmartTourismChain (STC Ultimate).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
