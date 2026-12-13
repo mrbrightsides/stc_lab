@@ -330,7 +330,8 @@ export const HARDENED_V2_SOURCES = {
   SmartReservationV2: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-/// @notice Varian V2: Off-chain deskriptif + bytes32 hash anchoring (packed struct)
+/// @title SmartReservationV2
+/// @notice Varian V2: Off-chain deskriptif + bytes32 hash anchoring (packed struct) + verifier management & helper views
 contract SmartReservationV2 {
     address public immutable owner;
     address public authorizedVerifier;
@@ -346,10 +347,19 @@ contract SmartReservationV2 {
 
     event BookedCompact(bytes32 indexed bookingIdHash, address indexed user, bytes32 metadataHash, uint64 timestamp);
     event VerifiedCompact(bytes32 indexed bookingIdHash, address indexed verifier);
+    event VerifierUpdated(address indexed previousVerifier, address indexed newVerifier);
 
     constructor(address _verifier) {
         owner = msg.sender;
-        authorizedVerifier = _verifier;
+        authorizedVerifier = _verifier == address(0) ? msg.sender : _verifier;
+    }
+
+    function setAuthorizedVerifier(address _newVerifier) external {
+        require(msg.sender == owner, "Only owner");
+        require(_newVerifier != address(0), "Invalid verifier");
+        address prev = authorizedVerifier;
+        authorizedVerifier = _newVerifier;
+        emit VerifierUpdated(prev, _newVerifier);
     }
 
     function makeReservationHash(bytes32 bookingIdHash, bytes32 metadataHash) external {
@@ -372,11 +382,30 @@ contract SmartReservationV2 {
         bookings[bookingIdHash].verified = true;
         emit VerifiedCompact(bookingIdHash, msg.sender);
     }
+
+    function getBooking(bytes32 bookingIdHash)
+        external
+        view
+        returns (
+            address user,
+            uint64 timestamp,
+            bool verified,
+            bytes32 metadataHash
+        )
+    {
+        CompactBooking storage b = bookings[bookingIdHash];
+        return (b.user, b.timestamp, b.verified, b.metadataHash);
+    }
+
+    function isBookingVerified(bytes32 bookingIdHash) external view returns (bool) {
+        return bookings[bookingIdHash].verified;
+    }
 }`,
 
   TourEscrowV2: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+/// @title TourEscrowV2
 /// @notice Varian V2 TourEscrow: RBAC, idempotensi eventId, ReentrancyGuard, resolusi sengketa & batas waktu sengketa (anti-lockup)
 contract TourEscrowV2 {
     struct Service {
@@ -513,11 +542,52 @@ contract TourEscrowV2 {
         }
         emit Finalized(tourist, balance);
     }
+
+    function serviceCount() external view returns (uint256) {
+        return services.length;
+    }
+
+    function getService(uint256 index)
+        external
+        view
+        returns (address merchant, uint96 amount, bool paid)
+    {
+        require(index < services.length, "Invalid index");
+        Service storage svc = services[index];
+        return (svc.merchant, svc.amount, svc.paid);
+    }
+
+    function getEscrowSummary()
+        external
+        view
+        returns (
+            address _tourist,
+            address _verifier,
+            uint64 _endTime,
+            bool _disputed,
+            bool _finalized,
+            uint64 _disputeDeadline,
+            uint256 balanceWei,
+            uint256 totalServices
+        )
+    {
+        return (
+            tourist,
+            authorizedVerifier,
+            endTime,
+            disputed,
+            finalized,
+            disputeDeadline,
+            address(this).balance,
+            services.length
+        );
+    }
 }`,
 
   TourPackageEscrowV2: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+/// @title TourPackageEscrowV2
 /// @notice Varian V2 TourPackageEscrow: Invarian alokasi, owner-only setPackage, cegah rug-pull sebelum tenggat + claimExpiredRefund() pasca-deadline, sengketa terisolasi per-milestone (maks 1x sengketa wisatawan per milestone), RBAC, ReentrancyGuard, idempotensi eventId, & batching
 contract TourPackageEscrowV2 {
     struct ActivityService {
@@ -552,6 +622,7 @@ contract TourPackageEscrowV2 {
         uint256 totalDeposited,
         uint64 journeyDeadline
     );
+    event OracleUpdated(address indexed previousOracle, address indexed newOracle);
     event ActivityCompleted(uint256 indexed index, bytes32 indexed eventId, address indexed merchant, uint256 amount);
     event DisputeRaised(uint256 indexed index, address indexed caller, bytes32 reasonHash, uint64 disputeDeadline);
     event DisputeDismissed(uint256 indexed index);
@@ -568,7 +639,15 @@ contract TourPackageEscrowV2 {
 
     constructor(address _authorizedOracle) {
         owner = msg.sender;
-        authorizedOracle = _authorizedOracle;
+        authorizedOracle = _authorizedOracle == address(0) ? msg.sender : _authorizedOracle;
+    }
+
+    function setAuthorizedOracle(address _newOracle) external {
+        require(msg.sender == owner, "Only owner");
+        require(_newOracle != address(0), "Invalid oracle");
+        address prev = authorizedOracle;
+        authorizedOracle = _newOracle;
+        emit OracleUpdated(prev, _newOracle);
     }
 
     function setPackage(
@@ -788,12 +867,64 @@ contract TourPackageEscrowV2 {
     function activityCount() external view returns (uint256) {
         return activities.length;
     }
+
+    function getActivity(uint256 index)
+        external
+        view
+        returns (
+            address merchant,
+            uint88 allocation,
+            bool completed,
+            bool refunded,
+            bool disputed,
+            bool disputeUsed,
+            uint64 disputeDeadline
+        )
+    {
+        require(index < activities.length, "Invalid index");
+        ActivityService storage act = activities[index];
+        uint8 f = act.flags;
+        merchant = act.merchant;
+        allocation = act.allocation;
+        completed = (f & FLAG_COMPLETED) != 0;
+        refunded = (f & FLAG_REFUNDED) != 0;
+        disputed = (f & FLAG_DISPUTED) != 0;
+        disputeUsed = (f & FLAG_DISPUTE_USED) != 0;
+        disputeDeadline = milestoneDisputeDeadlines[index];
+    }
+
+    function getPackageSummary()
+        external
+        view
+        returns (
+            address _owner,
+            address _tourist,
+            address _oracle,
+            uint64 _journeyDeadline,
+            bool _initialized,
+            bool _finalized,
+            uint256 balanceWei,
+            uint256 totalActivities
+        )
+    {
+        return (
+            owner,
+            tourist,
+            authorizedOracle,
+            journeyDeadline,
+            initialized,
+            finalized,
+            address(this).balance,
+            activities.length
+        );
+    }
 }`,
 
   TraceabilityTransactionV2: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-/// @notice Varian V2 Traceability: otorisasi penulis + bytes32 hash reference + packed metadata + batch logging
+/// @title TraceabilityTransactionV2
+/// @notice Varian V2 Traceability: otorisasi penulis multi-aktor + bytes32 hash reference + packed metadata + batch logging + view helper
 contract TraceabilityTransactionV2 {
     struct CompactTrace {
         address sender;       // 20 bytes
@@ -809,6 +940,7 @@ contract TraceabilityTransactionV2 {
     uint256 public txCounter;
     mapping(uint256 => CompactTrace) public records;
 
+    event WriterAuthorizationUpdated(address indexed writer, bool authorized);
     event TransactionRecordedCompact(
         uint256 indexed id,
         address indexed sender,
@@ -826,6 +958,13 @@ contract TraceabilityTransactionV2 {
     constructor() {
         owner = msg.sender;
         authorizedWriters[msg.sender] = true;
+    }
+
+    function setAuthorizedWriter(address writer, bool authorized) external {
+        require(msg.sender == owner, "Only owner");
+        require(writer != address(0), "Invalid writer");
+        authorizedWriters[writer] = authorized;
+        emit WriterAuthorizationUpdated(writer, authorized);
     }
 
     function recordTransactionHash(
@@ -870,6 +1009,22 @@ contract TraceabilityTransactionV2 {
         }
         txCounter = counter;
         return counter;
+    }
+
+    function getRecord(uint256 id)
+        external
+        view
+        returns (
+            address sender,
+            uint8 txTypeCode,
+            uint64 timestamp,
+            bytes32 nodeRefHash,
+            bytes32 metadataHash,
+            uint128 valueWei
+        )
+    {
+        CompactTrace storage r = records[id];
+        return (r.sender, r.txTypeCode, r.timestamp, r.nodeRefHash, r.metadataHash, r.valueWei);
     }
 }`,
 
