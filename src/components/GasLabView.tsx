@@ -1,11 +1,30 @@
 import React, { useState } from 'react';
-import { Play, ChevronDown, ChevronRight, AlertCircle, Info } from 'lucide-react';
+import {
+  Play,
+  ChevronDown,
+  ChevronRight,
+  AlertCircle,
+  Info,
+  ImageDown,
+  FileSpreadsheet,
+  FileText,
+  FileJson,
+} from 'lucide-react';
 import { ContractWorkbenchPanel } from './ContractWorkbenchPanel';
 import {
   DISSERTATION_METADATA,
   FOUNDRY_ORIGINAL_GAS_BASELINE,
 } from '../data/dissertationBaselines';
-import { formatDecimal, formatEth, formatIdr, formatInt } from '../utils/formatters';
+import { downloadGasComparisonPng } from '../utils/exportGraphics';
+import {
+  buildGasCsv,
+  buildGasMarkdownReport,
+  downloadTextFile,
+  formatDecimal,
+  formatEth,
+  formatIdr,
+  formatInt,
+} from '../utils/formatters';
 import type {
   BenchmarkConfig,
   BenchmarkResponse,
@@ -245,7 +264,7 @@ export const GasLabView: React.FC<GasLabViewProps> = ({
       {/* Results Section */}
       {benchmark && benchmark.rows.length > 0 && (
         <div className="space-y-6">
-          {/* Mandatory Compiler & Replication Metadata Ribbon */}
+          {/* Mandatory Compiler & Replication Metadata Ribbon + Direct Exports */}
           <div className="flex flex-wrap items-center justify-between gap-3 border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono tabular-nums">
               <span className="font-semibold text-slate-900">Metadata Eksekusi:</span>
@@ -261,9 +280,61 @@ export const GasLabView: React.FC<GasLabViewProps> = ({
               </span>
               <span className="text-slate-400">·</span>
               <span>n = {benchmark.replications} ulangan/fungsi</span>
+              <span className="text-slate-400">·</span>
+              <span className="text-[11px] text-slate-500">ID: {benchmark.runId}</span>
             </div>
-            <div className="font-mono text-[11px] text-slate-500 tabular-nums">
-              ID: {benchmark.runId}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => downloadGasComparisonPng(benchmark)}
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <ImageDown className="h-3.5 w-3.5 text-blue-700" />
+                Unduh Grafik PNG
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    `stc-gas-benchmark-v1-v2-n${benchmark.replications}.csv`,
+                    buildGasCsv(benchmark),
+                    'text/csv;charset=utf-8',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    `stc-gas-benchmark-v1-v2-n${benchmark.replications}.md`,
+                    buildGasMarkdownReport(benchmark),
+                    'text/markdown;charset=utf-8',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <FileText className="h-3.5 w-3.5 text-slate-700" />
+                .md
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    `stc-gas-benchmark-v1-v2-n${benchmark.replications}.json`,
+                    JSON.stringify(benchmark, null, 2),
+                    'application/json;charset=utf-8',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <FileJson className="h-3.5 w-3.5 text-amber-700" />
+                JSON
+              </button>
             </div>
           </div>
 

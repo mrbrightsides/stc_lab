@@ -1,6 +1,24 @@
 import React, { useState } from 'react';
-import { ShieldAlert, ShieldCheck, Play, AlertTriangle, Layers, Terminal } from 'lucide-react';
-import { formatInt, formatWeiToEth } from '../utils/formatters';
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Play,
+  AlertTriangle,
+  Layers,
+  Terminal,
+  ImageDown,
+  FileSpreadsheet,
+  FileText,
+  FileJson,
+} from 'lucide-react';
+import { downloadTrustBoundaryPng } from '../utils/exportGraphics';
+import {
+  buildTrustBoundaryCsv,
+  buildTrustBoundaryMarkdownReport,
+  downloadTextFile,
+  formatInt,
+  formatWeiToEth,
+} from '../utils/formatters';
 import type {
   AttackModeResult,
   AttackSuiteResponse,
@@ -153,17 +171,68 @@ export const TrustBoundaryView: React.FC<TrustBoundaryViewProps> = ({
       {/* Results Matrix & Forensic Trace */}
       {attackSuite && (
         <div className="space-y-6">
-          {/* Metadata Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-mono text-slate-700 tabular-nums">
-            <div>
+          {/* Metadata Strip + Direct Exports */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
+            <div className="font-mono tabular-nums">
               Metadata Kompilasi: solc v{attackSuite.solcVersion} · Hardfork:{' '}
               {attackSuite.settings.evmHardfork} · Optimizer:{' '}
               {attackSuite.settings.optimizerEnabled
                 ? `enabled (${attackSuite.settings.optimizerRuns})`
-                : 'disabled'}
+                : 'disabled'}{' '}
+              · <span className="text-slate-500">{attackSuite.results.length} vektor teruji</span>
             </div>
-            <div className="text-[11px] text-slate-500">
-              {attackSuite.results.length} vektor teruji
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => downloadTrustBoundaryPng(attackSuite)}
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <ImageDown className="h-3.5 w-3.5 text-blue-700" />
+                Unduh Matriks PNG
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    'stc-trust-boundary-v1-v2.csv',
+                    buildTrustBoundaryCsv(attackSuite),
+                    'text/csv;charset=utf-8',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    'stc-trust-boundary-v1-v2.md',
+                    buildTrustBoundaryMarkdownReport(attackSuite),
+                    'text/markdown;charset=utf-8',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <FileText className="h-3.5 w-3.5 text-slate-700" />
+                .md
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    'stc-trust-boundary-v1-v2.json',
+                    JSON.stringify(attackSuite, null, 2),
+                    'application/json;charset=utf-8',
+                  )
+                }
+                className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <FileJson className="h-3.5 w-3.5 text-amber-700" />
+                JSON
+              </button>
             </div>
           </div>
 

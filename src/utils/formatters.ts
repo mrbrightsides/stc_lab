@@ -306,6 +306,165 @@ export function buildGasCsv(benchmark: BenchmarkResponse): string {
   return [header, ...rows].join('\n');
 }
 
+export function buildGasMarkdownReport(benchmark: BenchmarkResponse): string {
+  const lines: string[] = [];
+  lines.push('# Laporan Pengukuran Gas EVM (V1 vs V2 Hardened)');
+  lines.push('');
+  lines.push(`- **Run ID**: \`${benchmark.runId}\``);
+  lines.push(`- **Waktu Eksekusi**: \`${benchmark.executedAt}\``);
+  lines.push(
+    `- **Compiler**: \`solc v${benchmark.solcVersion}\` · **EVM Hardfork**: \`${benchmark.settings.evmHardfork}\` · **Optimizer**: \`${benchmark.settings.optimizerEnabled ? `enabled (runs=${benchmark.settings.optimizerRuns})` : 'disabled'}\``,
+  );
+  lines.push(
+    `- **Replikasi**: \`n = ${benchmark.replications}\` ulangan/fungsi · **Gas Price**: \`${benchmark.gasPriceGwei} Gwei\` · **Kurs ETH/IDR**: \`${formatIdr(benchmark.ethIdrRate)}\``,
+  );
+  lines.push('');
+  lines.push(
+    '| Varian & Fungsi | Kontrak | Sumber | n | Rerata `gasUsed` | Median | SD | Min–Maks | P95 | Biaya L1 (IDR) | Biaya L1 (ETH) | Delta vs V1 |',
+  );
+  lines.push('| --- | --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |');
+
+  for (const r of benchmark.rows) {
+    const origin =
+      r.origin === 'rekonstruksi'
+        ? 'REKONSTRUKSI'
+        : r.origin === 'uploaded'
+          ? 'ASLI'
+          : r.origin === 'v2_hardened'
+            ? 'V2 Hardened'
+            : 'EVM Native';
+    const delta =
+      r.deltaVsV1Pct === null ? '—' : `${r.deltaVsV1Pct > 0 ? '+' : ''}${r.deltaVsV1Pct}%`;
+    lines.push(
+      `| ${r.label} (\`${r.functionSignature}\`) | \`${r.contractName}\` | ${origin} | ${r.stats.n} | ${formatDecimal(r.stats.mean, 1)} | ${formatDecimal(r.stats.median, 1)} | ${formatDecimal(r.stats.sd, 1)} | ${formatInt(r.stats.min)}–${formatInt(r.stats.max)} | ${formatDecimal(r.stats.p95, 1)} | ${formatIdr(r.l1CostIdr)} | ${formatEth(r.l1CostEth, 6)} | ${delta} |`,
+    );
+  }
+
+  if (benchmark.excludedContracts && benchmark.excludedContracts.length > 0) {
+    lines.push('');
+    lines.push('## Catatan Kontrak Non-Fungsional (Dieksklusi)');
+    lines.push('');
+    for (const ex of benchmark.excludedContracts) {
+      lines.push(
+        `- **${ex.contractName}.${ex.functionSignature}**: ${ex.revertedCount}/${ex.totalAttempts} revert (\`"${ex.revertReason}"\`, rerata ${formatDecimal(ex.meanRevertGas, 1)} gasUsed) — ${ex.explanation}`,
+      );
+    }
+  }
+
+  return lines.join('\n');
+}
+
+export function buildTrustBoundaryCsv(attacks: AttackSuiteResponse): string {
+  const esc = (val: string | number | null | undefined) =>
+    `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+  const lines: string[] = [];
+  lines.push(
+    [
+      'section',
+      'id',
+      'title',
+      'target_contract',
+      'v1_origin',
+      'v1_outcome_or_verdict',
+      'v1_label_or_detail',
+      'v1_gas_used',
+      'v1_funds_drained_eth',
+      'v1_revert_reason',
+      'v2_outcome_or_verdict',
+      'v2_label_or_detail',
+      'v2_gas_used',
+      'v2_funds_drained_eth',
+      'v2_revert_reason',
+    ].join(','),
+  );
+
+  for (const a of attacks.results) {
+    lines.push(
+      [
+        'attack_scenario',
+        esc(a.attackId),
+        esc(a.title),
+        esc(a.targetContract),
+        esc(a.v1.contractOrigin),
+        esc(a.v1.verdict),
+        esc(a.v1.verdictLabel),
+        a.v1.gasUsed ?? '',
+        esc(formatWeiToEth(a.v1.fundsDrainedWei)),
+        esc(a.v1.revertReason ?? ''),
+        esc(a.v2.verdict),
+        esc(a.v2.verdictLabel),
+        a.v2.gasUsed ?? '',
+        esc(formatWeiToEth(a.v2.fundsDrainedWei)),
+        esc(a.v2.revertReason ?? ''),
+      ].join(','),
+    );
+  }
+
+  if (attacks.origSecurityChecks) {
+    for (const c of attacks.origSecurityChecks) {
+      lines.push(
+        [
+          'orig_t_sol_check',
+          esc(c.testId),
+          esc(c.title),
+          esc(c.targetContract),
+          esc('orig_vs_v2'),
+          esc(c.v1Outcome),
+          esc(c.v1Detail),
+          '',
+          '',
+          '',
+          esc(c.v2Outcome),
+          esc(c.v2Detail),
+          '',
+          '',
+          '',
+        ].join(','),
+      );
+    }
+  }
+
+  return lines.join('\n');
+}
+
+export function buildTrustBoundaryMarkdownReport(attacks: AttackSuiteResponse): string {
+  const lines: string[] = [];
+  lines.push('# Laporan Pengujian Trust Boundary EVM (V1 vs V2 Hardened)');
+  lines.push('');
+  lines.push(
+    `- **Compiler**: \`solc v${attacks.solcVersion}\` · **EVM Hardfork**: \`${attacks.settings.evmHardfork}\` · **Optimizer**: \`${attacks.settings.optimizerEnabled ? `enabled (runs=${attacks.settings.optimizerRuns})` : 'disabled'}\``,
+  );
+  lines.push(`- **Total Skenario**: ${attacks.results.length} vektor ancaman berlapis`);
+  lines.push(`- **Catatan Batas Komponen**: ${attacks.offChainVerifierNotice}`);
+  lines.push('');
+  lines.push('## 1. Matriks Hasil 8 Skenario Trust Boundary');
+  lines.push('');
+  lines.push('| Vektor Serangan | Kontrak Target | Hasil V1 | gasUsed V1 | Dana Keluar V1 | Hasil V2 Hardened | gasUsed V2 | Dana Keluar V2 |');
+  lines.push('| --- | --- | --- | ---: | ---: | --- | ---: | ---: |');
+
+  for (const a of attacks.results) {
+    lines.push(
+      `| ${a.title} | ${a.targetContract} | ${a.v1.verdictLabel} | ${a.v1.gasUsed !== null ? formatInt(a.v1.gasUsed) : '—'} | ${formatWeiToEth(a.v1.fundsDrainedWei)} | ${a.v2.verdictLabel} | ${a.v2.gasUsed !== null ? formatInt(a.v2.gasUsed) : '—'} | ${formatWeiToEth(a.v2.fundsDrainedWei)} |`,
+    );
+  }
+
+  if (attacks.origSecurityChecks && attacks.origSecurityChecks.length > 0) {
+    lines.push('');
+    lines.push('## 2. Verifikasi Uji Keamanan Kontrak Asli (`Orig.t.sol` · test_A – test_H & test_E2)');
+    lines.push('');
+    lines.push('| Uji | Fokus Keamanan | Kontrak | Hasil V1 | Hasil V2 Hardened |');
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const c of attacks.origSecurityChecks) {
+      lines.push(
+        `| \`${c.testId}\` | ${c.title} | ${c.targetContract} | **${c.v1Outcome}**: ${c.v1Detail} | **${c.v2Outcome}**: ${c.v2Detail} |`,
+      );
+    }
+  }
+
+  return lines.join('\n');
+}
+
 export function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
