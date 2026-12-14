@@ -198,7 +198,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200 bg-white divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
         <div className="p-4">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Kontrak Escrow Sepolia (Referensi Testnet)
+            Kontrak TourEscrowV2 Sepolia (Testnet)
           </div>
           <div className="mt-1.5 font-mono text-xs font-semibold text-slate-900 break-all">
             {DISSERTATION_METADATA.sepoliaEscrowAddress}
@@ -525,44 +525,91 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
           </div>
         )}
 
-        {/* Tab 4: All 18 Stakeholder Items (Tabel L3.1) */}
+        {/* Tab 4: Tabel 4.9 Construct Evaluation & All 18 Stakeholder Items */}
         {empiricalTab === 'pls_items' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-                  <th className="py-2.5 px-4">Kode &amp; Konstruk</th>
-                  <th className="py-2.5 px-3">Pernyataan Kuesioner</th>
-                  <th className="py-2.5 px-3 text-right">Rerata</th>
-                  <th className="py-2.5 px-3 text-right">SD</th>
-                  <th className="py-2.5 px-3 text-right">Outer Loading</th>
-                  <th className="py-2.5 px-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-xs">
-                {PLS_SEM_ITEMS.map((item) => (
-                  <tr key={item.code} className="hover:bg-slate-50">
-                    <td className="py-2 px-4 whitespace-nowrap">
-                      <span className="font-mono font-semibold text-slate-900">{item.code}</span>{' '}
-                      <span className="text-slate-500">· {item.construct}</span>
-                    </td>
-                    <td className="py-2 px-3 text-slate-700">{item.statement}</td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-900">
-                      {formatDecimal(item.mean, 2)}
-                    </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
-                      {formatDecimal(item.sd, 2)}
-                    </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
-                      {formatDecimal(item.outerLoading, 3)}
-                    </td>
-                    <td className="py-2 px-4 font-mono text-[11px] font-semibold text-emerald-700">
-                      {item.status}
-                    </td>
+          <div className="divide-y divide-slate-200">
+            <div className="overflow-x-auto">
+              <div className="bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-900 border-b border-slate-200">
+                Evaluasi Model Pengukuran per Konstruk (Tabel 4.9 · SmartPLS 4)
+              </div>
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    <th className="py-2 px-4">Konstruk</th>
+                    <th className="py-2 px-3 text-right">Rentang Loading</th>
+                    <th className="py-2 px-3 text-right">Cronbach&apos;s Alpha</th>
+                    <th className="py-2 px-3 text-right">Reliabilitas Komposit</th>
+                    <th className="py-2 px-3 text-right">AVE</th>
+                    <th className="py-2 px-4 text-right">HTMT Maks.</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs">
+                  {PLS_SEM_CONSTRUCT_SUMMARY.map((c) => (
+                    <tr key={c.code} className="hover:bg-slate-50">
+                      <td className="py-2 px-4 font-medium text-slate-900">
+                        <span className="font-mono font-semibold">{c.code}</span> · {c.name}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {c.loadingRange}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {formatDecimal(c.cronbachAlpha, 3)}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                        {formatDecimal(c.compositeReliability, 3)}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700">
+                        {formatDecimal(c.ave, 3)}
+                      </td>
+                      <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-700">
+                        {formatDecimal(c.htmtMax, 3)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <div className="bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-900 border-b border-slate-200">
+                Rincian 18 Butir Indikator Pelaku Wisata (n = 187)
+              </div>
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    <th className="py-2.5 px-4">Kode &amp; Konstruk</th>
+                    <th className="py-2.5 px-3">Pernyataan Kuesioner</th>
+                    <th className="py-2.5 px-3 text-right">Rerata</th>
+                    <th className="py-2.5 px-3 text-right">SD</th>
+                    <th className="py-2.5 px-3 text-right">Outer Loading</th>
+                    <th className="py-2.5 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs">
+                  {PLS_SEM_ITEMS.map((item) => (
+                    <tr key={item.code} className="hover:bg-slate-50">
+                      <td className="py-2 px-4 whitespace-nowrap">
+                        <span className="font-mono font-semibold text-slate-900">{item.code}</span>{' '}
+                        <span className="text-slate-500">· {item.construct}</span>
+                      </td>
+                      <td className="py-2 px-3 text-slate-700">{item.statement}</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-900">
+                        {formatDecimal(item.mean, 2)}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {formatDecimal(item.sd, 2)}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                        {formatDecimal(item.outerLoading, 3)}
+                      </td>
+                      <td className="py-2 px-4 font-mono text-[11px] font-semibold text-emerald-700">
+                        {item.status}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

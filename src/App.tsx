@@ -458,7 +458,7 @@ export default function App() {
             STC Lab · SmartTourismChain (STC Ultimate) EVM &amp; Trust Boundary Workbench
           </div>
           <div className="font-mono text-[11px] tabular-nums">
-            Sepolia Escrow: {DISSERTATION_METADATA.sepoliaEscrowAddress}
+            Sepolia TourEscrowV2: {DISSERTATION_METADATA.sepoliaEscrowAddress}
           </div>
         </div>
       </footer>
