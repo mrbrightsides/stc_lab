@@ -404,7 +404,11 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
                   {c.code}={formatDecimal(c.sqrtAve, 3)}
                 </span>
               ))}
-              <span className="text-slate-500">· R² NA = 0,437 (adj. 0,421) · n = 187</span>
+              <span className="text-slate-500">
+                · R² NA = {formatDecimal(EMPIRICAL_INSTRUMENT_SUMMARY.stakeholderSurvey.rSquaredNA, 3)} (adj.{' '}
+                {formatDecimal(EMPIRICAL_INSTRUMENT_SUMMARY.stakeholderSurvey.rSquaredAdjustedNA, 3)}) · n ={' '}
+                {EMPIRICAL_INSTRUMENT_SUMMARY.stakeholderSurvey.sampleSize}
+              </span>
             </div>
           </div>
         )}
