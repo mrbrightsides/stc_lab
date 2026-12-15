@@ -2,6 +2,7 @@ import {
   DEVELOPER_EVALUATION_ITEMS,
   DEVELOPER_OPEN_THEMES,
   EMPIRICAL_INSTRUMENT_SUMMARY,
+  MIXED_METHODS_JOINT_DISPLAY,
   PLS_SEM_PATH_RESULTS,
   STAKEHOLDER_OPEN_THEMES,
 } from '../data/dissertationBaselines';
@@ -199,6 +200,16 @@ export function buildBab4MarkdownReport(params: {
   lines.push(
     `- **Pengembang Blockchain (n = 22)**: ${DEVELOPER_OPEN_THEMES.map((t) => `${t.theme} (${t.frequency})`).join('; ')}.`,
   );
+  lines.push('');
+  lines.push('### 5.4 Sintesis Joint Display Mixed Methods (n = 187 × n = 22)');
+  lines.push('');
+  lines.push('| Dimensi Sintesis | Pelaku Wisata (n = 187) | Pengembang (n = 22) | Status & Meta-Inferensi | Tautan V2 & P1–P7 |');
+  lines.push('| --- | --- | --- | --- | --- |');
+  for (const jd of MIXED_METHODS_JOINT_DISPLAY) {
+    lines.push(
+      `| ${jd.dimension} | ${jd.stakeholderEvidence} | ${jd.developerEvidence} | **${jd.integrationStatus} — ${jd.metaInferenceTitle}**: ${jd.metaInferenceDetail} | ${jd.designLink} |`,
+    );
+  }
   lines.push('');
 
   if (benchmark && attacks) {

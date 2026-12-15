@@ -8,6 +8,7 @@ import {
   DISSERTATION_SCENARIO_BASELINES,
   EMPIRICAL_INSTRUMENT_SUMMARY,
   LAMPIRAN_6_DETAIL_LOADTEST,
+  MIXED_METHODS_JOINT_DISPLAY,
   PLS_SEM_CONSTRUCT_SUMMARY,
   PLS_SEM_ITEMS,
   PLS_SEM_PATH_RESULTS,
@@ -48,7 +49,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
   const [copiedMd, setCopiedMd] = useState(false);
   const [selectedV2File, setSelectedV2File] = useState<string>('TourPackageEscrowV2.sol');
   const [copiedV2, setCopiedV2] = useState(false);
-  const [empiricalTab, setEmpiricalTab] = useState<'pls_paths' | 'dev_items' | 'open_themes' | 'pls_items'>('pls_paths');
+  const [empiricalTab, setEmpiricalTab] = useState<'pls_paths' | 'dev_items' | 'open_themes' | 'pls_items' | 'joint_display'>('pls_paths');
 
   const markdownReport = useMemo(
     () =>
@@ -111,6 +112,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
         developerEvaluationItems: DEVELOPER_EVALUATION_ITEMS,
         stakeholderOpenThemes: STAKEHOLDER_OPEN_THEMES,
         developerOpenThemes: DEVELOPER_OPEN_THEMES,
+        mixedMethodsJointDisplay: MIXED_METHODS_JOINT_DISPLAY,
         anvilDetailLoadtest: LAMPIRAN_6_DETAIL_LOADTEST,
       },
     };
@@ -315,7 +317,8 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
             { id: 'pls_paths' as const, label: 'PLS-SEM Koefisien Jalur (n = 187)' },
             { id: 'dev_items' as const, label: 'Panel Pengembang (n = 22)' },
             { id: 'open_themes' as const, label: 'Tema Jawaban Terbuka' },
-            { id: 'pls_items' as const, label: 'Statistik 18 Butir Pelaku Wisata' },
+            { id: 'pls_items' as const, label: 'Tabel 4.9 & 18 Butir Pelaku Wisata' },
+            { id: 'joint_display' as const, label: 'Joint Display (Mixed Methods)' },
           ].map((tab) => {
             const active = empiricalTab === tab.id;
             return (
@@ -609,6 +612,104 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 5: Joint Display Mixed Methods (Subbab 4.10.4) */}
+        {empiricalTab === 'joint_display' && (
+          <div className="divide-y divide-slate-200">
+            <div className="bg-slate-50 px-5 py-3 text-xs text-slate-700 leading-relaxed">
+              <span className="font-semibold text-slate-900">
+                Integrasi Lintas Pemangku Kepentingan (Subbab 4.10.4):
+              </span>{' '}
+              Menyandingkan hasil PLS-SEM pelaku wisata (<span className="font-mono">n = 187</span>),
+              evaluasi teknis panel pengembang (<span className="font-mono">n = 22</span>), dan tema
+              jawaban terbuka dalam matriks <span className="italic">joint display</span> untuk
+              menghasilkan <span className="italic">meta-inference</span> tanpa meleburkan kedua
+              sampel ke dalam satu model statistik.
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    <th className="py-2.5 px-4 w-44">Dimensi Sintesis</th>
+                    <th className="py-2.5 px-3">Pelaku Wisata (n = 187)</th>
+                    <th className="py-2.5 px-3">Pengembang (n = 22)</th>
+                    <th className="py-2.5 px-3">Status &amp; Meta-Inferensi</th>
+                    <th className="py-2.5 px-4">Tautan V2 &amp; P1–P7</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs align-top">
+                  {MIXED_METHODS_JOINT_DISPLAY.map((row) => {
+                    const statusClass =
+                      row.integrationStatus === 'Divergen'
+                        ? 'bg-rose-50 text-rose-800 border-rose-300'
+                        : row.integrationStatus === 'Divergen Sebagian'
+                          ? 'bg-amber-50 text-amber-800 border-amber-300'
+                          : row.integrationStatus === 'Komplementer'
+                            ? 'bg-blue-50 text-blue-800 border-blue-300'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-300';
+                    return (
+                      <tr key={row.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4 font-semibold text-slate-900">{row.dimension}</td>
+                        <td className="py-3 px-3 text-slate-700 leading-relaxed">
+                          {row.stakeholderEvidence}
+                        </td>
+                        <td className="py-3 px-3 text-slate-700 leading-relaxed">
+                          {row.developerEvidence}
+                        </td>
+                        <td className="py-3 px-3 leading-relaxed">
+                          <span
+                            className={`inline-block font-mono text-[10px] font-semibold border px-2 py-0.5 mb-1.5 ${statusClass}`}
+                          >
+                            {row.integrationStatus}
+                          </span>
+                          <div className="font-semibold text-slate-900">
+                            {row.metaInferenceTitle}
+                          </div>
+                          <p className="mt-0.5 text-slate-600">{row.metaInferenceDetail}</p>
+                        </td>
+                        <td className="py-3 px-4 text-slate-700 leading-relaxed">{row.designLink}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-slate-50/60">
+              <div className="p-4">
+                <div className="font-mono text-[11px] font-semibold text-rose-800">
+                  Meta-Inferensi 01 · Divergensi Keamanan
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Pelaku wisata memercayai keamanan konseptual (4,06; β = 0,293), sementara
+                  pengembang memberi skor terendah pada KK (3,52). Kesenjangan kalibrasi kepercayaan
+                  ini menegaskan keharusan mitigasi V2 sebelum adopsi nyata.
+                </p>
+              </div>
+              <div className="p-4">
+                <div className="font-mono text-[11px] font-semibold text-blue-800">
+                  Meta-Inferensi 02 · Penolakan H2 &amp; H3
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Penolakan Proses (p = 0,235) dan Ketersediaan (p = 0,448) dipicu oleh kebutuhan
+                  pelatihan (74), integrasi PMS/OTA/QRIS (51), serta selisih skor integrasi
+                  internal (4,44) vs eksternal (3,69)—bukan penolakan terhadap alur escrow.
+                </p>
+              </div>
+              <div className="p-4">
+                <div className="font-mono text-[11px] font-semibold text-emerald-800">
+                  Meta-Inferensi 03 · Adopsi Bersyarat
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Pemangkasan gas V2 (60,1% &amp; 53,2%) perlu dilengkapi migrasi Layer-2, kepastian
+                  biaya berbasis Rupiah (58 responden), audit keamanan, serta kejelasan regulasi
+                  (43 responden) agar siap dari uji coba terbatas menuju produksi.
+                </p>
+              </div>
             </div>
           </div>
         )}

@@ -362,6 +362,85 @@ export const DEVELOPER_OPEN_THEMES: OpenEndedTheme[] = [
   { theme: 'Migrasi ke Layer-2', frequency: 8, sampleSummary: 'Biaya dan kapasitas lebih sesuai di rollup' },
 ];
 
+export interface JointDisplayRow {
+  id: string;
+  dimension: string;
+  stakeholderEvidence: string;
+  developerEvidence: string;
+  integrationStatus: 'Divergen' | 'Komplementer' | 'Divergen Sebagian' | 'Konvergen Bersyarat';
+  metaInferenceTitle: string;
+  metaInferenceDetail: string;
+  designLink: string;
+}
+
+export const MIXED_METHODS_JOINT_DISPLAY: JointDisplayRow[] = [
+  {
+    id: 'jd-security',
+    dimension: 'Keamanan dan batas kepercayaan',
+    stakeholderEvidence:
+      'Rerata tertinggi (4,06; SD = 0,60) dan prediktor terkuat niat adopsi (H1 diterima: β = 0,293; t = 4,55; p < 0,001; f² = 0,095).',
+    developerEvidence:
+      'Dimensi KK skor terendah (3,52; median = 3,83; IQR = 0,92); tema terbuka menuntut otorisasi pemanggil & idempotensi (15) serta audit sebelum produksi (12).',
+    integrationStatus: 'Divergen',
+    metaInferenceTitle: 'Paradoks Kalibrasi Kepercayaan',
+    metaInferenceDetail:
+      'Pelaku wisata memercayai jaminan konseptual escrow dan pencatatan on-chain, sementara pengembang melihat celah eksekusi dan risiko oracle pada tingkat kode.',
+    designLink: 'Dasar empiris V2 menutup 4 celah V1 dan merumuskan P1 (batas kepercayaan eksplisit), P2 (idempotensi), serta P3–P5.',
+  },
+  {
+    id: 'jd-process',
+    dimension: 'Alur proses dan kegunaan operasional',
+    stakeholderEvidence:
+      'Kegunaan signifikan (H5 diterima: rerata 3,85; β = 0,258; t = 3,77; p < 0,001), sedangkan Proses tinggi (3,93) namun tidak signifikan (H2 ditolak: β = 0,074; p = 0,235). Kebutuhan pelatihan & pendampingan muncul paling sering (74).',
+    developerEvidence:
+      'Kesesuaian fungsional (KF) tertinggi (4,20; median = 4,33; IQR = 0,67); kemudahan pemeliharaan (PM) moderat (3,71; IQR = 0,33) dengan catatan belum adanya pola upgrade kontrak (9).',
+    integrationStatus: 'Komplementer',
+    metaInferenceTitle: 'Menjelaskan Penolakan H2 (Proses → Niat Adopsi)',
+    metaInferenceDetail:
+      'Alur logika escrow dinilai lengkap oleh pengembang dan berguna secara konseptual, namun tidak otomatis mendorong adopsi sebelum pelatihan staf dan prosedur operasional harian siap.',
+    designLink: 'Mendasari pemisahan antarmuka aplikasi dari logika kontrak serta prasyarat tata kelola perubahan aturan penyelesaian (P5).',
+  },
+  {
+    id: 'jd-availability',
+    dimension: 'Ketersediaan dan interoperabilitas sistem',
+    stakeholderEvidence:
+      'Ketersediaan rerata terendah (3,68) dan tidak signifikan (H3 ditolak: β = 0,049; p = 0,448); tema terbuka menuntut integrasi langsung ke PMS hotel, OTA, dan QRIS (51).',
+    developerEvidence:
+      'Interoperabilitas (IO) tinggi (3,97; IQR = 0,58), namun pada butir kemudahan integrasi (IO1) skor internal (4,44) jauh di atas eksternal (3,69); REST/SSE mudah, gRPC/MQTT butuh dokumentasi.',
+    integrationStatus: 'Komplementer',
+    metaInferenceTitle: 'Menjelaskan Penolakan H3 (Ketersediaan → Niat Adopsi)',
+    metaInferenceDetail:
+      'Keberhasilan teknis API prototipe belum cukup bagi pelaku usaha selama konektor ke sistem eksisting (PMS/QRIS) dan dokumentasi eksternal belum siap pakai.',
+    designLink: 'Mengonfirmasi perlunya lapisan middleware standar dan integrasi bertahap tanpa mengubah kontrak inti (P1).',
+  },
+  {
+    id: 'jd-cost',
+    dimension: 'Efisiensi kinerja dan biaya transaksi',
+    stakeholderEvidence:
+      'Kekhawatiran biaya transaksi dan fluktuasi nilai tukar kripto dalam Rupiah muncul pada 58 responden (ilustrasi biaya simulasi Rp80.889 pada L1).',
+    developerEvidence:
+      'Efisiensi kinerja & biaya (EK) dinilai baik (3,92; IQR = 0,67), disertai rekomendasi penggantian string on-chain ke hash (8) dan migrasi ke Layer-2 (8).',
+    integrationStatus: 'Divergen Sebagian',
+    metaInferenceTitle: 'Kesenjangan Efisiensi Teknis vs. Kelayakan Ekonomi',
+    metaInferenceDetail:
+      'Optimasi V2 memangkas gas reservasi 60,1% dan keterlacakan 53,2%, tetapi penghematan gas di L1 belum menjamin kepastian biaya dalam Rupiah di sisi pelaku usaha.',
+    designLink: 'Melandasi P6 (minimisasi data on-chain), P7 (escrow selektif), serta rekomendasi migrasi Layer-2 dan kajian stablecoin.',
+  },
+  {
+    id: 'jd-adoption',
+    dimension: 'Kepercayaan antarmitra dan kelayakan adopsi',
+    stakeholderEvidence:
+      'Kepercayaan signifikan (H4 diterima: rerata 4,03; β = 0,212; t = 3,49; p < 0,001); Niat adopsi tinggi (3,92; R² = 0,447). Transparansi mitra meningkat (39), tetapi 43 responden menuntut kejelasan regulasi.',
+    developerEvidence:
+      'Kelayakan implementasi (KI) moderat (3,64; median = 3,67; IQR = 0,67): dinilai layak untuk uji coba terbatas dengan syarat penguatan keamanan pra-produksi dan migrasi Layer-2.',
+    integrationStatus: 'Konvergen Bersyarat',
+    metaInferenceTitle: 'Kelayakan Teknis dengan Adopsi Bersyarat',
+    metaInferenceDetail:
+      'Kedua kelompok menyepakati nilai koordinasi sistem bagi kepercayaan antarmitra, sekaligus sepakat penerapan produksi penuh bergantung pada prasyarat teknis dan regulasi.',
+    designLink: 'Mengukuhkan posisi akhir penelitian: layak secara teknis dengan adopsi bersyarat dan uji coba lapangan bertahap.',
+  },
+];
+
 export interface FoundryOriginalGasEntry {
   fn: string;
   n: number;
