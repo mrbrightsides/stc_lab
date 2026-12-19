@@ -15,6 +15,7 @@ import {
   STAKEHOLDER_OPEN_THEMES,
   SUBBAB_53_LIMITATIONS,
 } from '../data/dissertationBaselines';
+import { AnvilLoadtestChart } from './AnvilLoadtestChart';
 import {
   buildBab4MarkdownReport,
   buildGasCsv,
@@ -113,6 +114,7 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
         stakeholderOpenThemes: STAKEHOLDER_OPEN_THEMES,
         developerOpenThemes: DEVELOPER_OPEN_THEMES,
         mixedMethodsJointDisplay: MIXED_METHODS_JOINT_DISPLAY,
+        anvilLoadtestBaseline: ANVIL_ORIGINAL_LOADTEST_BASELINE,
         anvilDetailLoadtest: LAMPIRAN_6_DETAIL_LOADTEST,
       },
     };
@@ -778,18 +780,26 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
         </div>
       </div>
 
-      {/* Empirical Anvil Baseline on Original Contracts (loadtest_results_kontrak_asli.json) */}
-      <div className="border border-slate-200 bg-white overflow-hidden">
+      {/* Empirical Anvil Baseline on Original Contracts (loadtest_results_kontrak_asli.json · Tabel 4.4 & Gambar 4.11) */}
+      <div id="anvil-loadtest-panel" className="border border-slate-200 bg-white overflow-hidden">
         <div className="border-b border-slate-200 px-5 py-3.5">
           <h2 className="text-sm font-semibold text-slate-900">
-            Acuan Uji Beban Anvil Kontrak Asli (<span className="font-mono">loadtest_results_kontrak_asli.json</span> · Slot 12s, Gas Limit 30M)
+            Uji Beban Kode Kontrak Asli Anvil (Tabel 4.4 &amp; Gambar 4.11 ·{' '}
+            <span className="font-mono">loadtest_results_kontrak_asli.json</span>)
           </h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Data empiris Anvil pada file <span className="font-mono">.sol</span> asli STC Ultimate: membuktikan saturasi{' '}
-            <span className="font-mono">SmartReservation</span> pada ~13,3 tx/s dan{' '}
-            <span className="font-mono">TraceabilityTransaction</span> pada ~8,9–9,7 tx/s (296 gagal timeout pada 40 tx/s) akibat penyimpanan string on-chain.
+            Data empiris node Anvil lokal (15 kombinasi, slot <span className="font-mono">12s</span>, batas gas{' '}
+            <span className="font-mono">30M</span>, <span className="font-mono">10.792 / 11.088</span> transaksi
+            terkonfirmasi): membuktikan saturasi{' '}
+            <span className="font-mono">makeReservation()</span> pada ~13,3 tx/s dan{' '}
+            <span className="font-mono">recordTransaction()</span> pada ~9,7 tx/s (296 gagal <em>timeout</em> pada
+            40 tx/s) akibat penyimpanan <em>string on-chain</em>, sementara{' '}
+            <span className="font-mono">completeActivity()</span> tetap terkonfirmasi dalam satu slot hingga 40 tx/s.
           </p>
         </div>
+
+        <AnvilLoadtestChart />
+
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -798,15 +808,19 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
                 <th className="py-2.5 px-3 text-right">Laju (tx/s)</th>
                 <th className="py-2.5 px-3 text-right">Sukses / Gagal</th>
                 <th className="py-2.5 px-3 text-right">Throughput (tx/s)</th>
-                <th className="py-2.5 px-3 text-right">Rerata Latensi (ms)</th>
+                <th className="py-2.5 px-3 text-right">Rerata Latensi (s)</th>
+                <th className="py-2.5 px-3 text-right">P95 (s)</th>
                 <th className="py-2.5 px-3 text-right">Rerata gasUsed</th>
-                <th className="py-2.5 px-4 text-right">Utilisasi Blok</th>
+                <th className="py-2.5 px-4 text-right">Blok Maks.</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs">
               {ANVIL_ORIGINAL_LOADTEST_BASELINE.map((r, idx) => (
                 <tr key={`${r.workload}-${r.rateTps}-${idx}`} className="hover:bg-slate-50">
-                  <td className="py-2 px-4 font-medium text-slate-900">{r.workload}</td>
+                  <td className="py-2 px-4 font-medium text-slate-900">
+                    {r.workload}{' '}
+                    <span className="font-mono text-[11px] text-slate-500">· {r.fnSignature}</span>
+                  </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
                     {r.rateTps}
                   </td>
@@ -815,19 +829,23 @@ export const EvidenceHubView: React.FC<EvidenceHubViewProps> = ({
                     {' / '}
                     <span className={r.failed > 0 ? 'font-semibold text-red-700' : 'text-slate-500'}>
                       {r.failed}
-                    </span>
+                    </span>{' '}
+                    <span className="text-[11px] text-slate-500">({r.successPct.toFixed(1)}%)</span>
                   </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
                     {r.achievedTps.toFixed(2)}
                   </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
-                    {formatDecimal(r.meanLatencyMs, 1)}
+                    {formatDecimal(r.meanLatencySec, 1)}
                   </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
-                    {formatDecimal(r.meanGas, 1)}
+                    {formatDecimal(r.p95LatencySec, 1)}
+                  </td>
+                  <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                    {formatInt(r.meanGas)}
                   </td>
                   <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-700">
-                    {r.meanBlockUtilPct.toFixed(1)}%
+                    {r.maxBlockUtilPct.toFixed(1)}%
                   </td>
                 </tr>
               ))}

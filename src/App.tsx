@@ -448,6 +448,12 @@ export default function App() {
             onRunPackingSimulation={(cfg) => {
               if (benchmark) void runPackingWithBenchmark(benchmark, cfg);
             }}
+            onOpenAnvilChart={() => {
+              setActiveTab('evidence');
+              window.setTimeout(() => {
+                document.getElementById('anvil-loadtest-panel')?.scrollIntoView({ behavior: 'smooth' });
+              }, 80);
+            }}
           />
         )}
       </main>

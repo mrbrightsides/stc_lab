@@ -13,6 +13,7 @@ interface BlockPackingViewProps {
   isRunningPacking: boolean;
   packingError: string | null;
   onRunPackingSimulation: (config: BlockPackingConfig) => void;
+  onOpenAnvilChart?: () => void;
 }
 
 const SERIES_COLORS = ['#D97706', '#1D4ED8', '#059669', '#7C3AED', '#DC2626', '#0F766E'];
@@ -23,6 +24,7 @@ export const BlockPackingView: React.FC<BlockPackingViewProps> = ({
   isRunningPacking,
   packingError,
   onRunPackingSimulation,
+  onOpenAnvilChart,
 }) => {
   const hasBenchmark = Boolean(benchmark && benchmark.rows.length > 0);
 
@@ -763,6 +765,17 @@ export const BlockPackingView: React.FC<BlockPackingViewProps> = ({
                 Selain itu, kontrak asli <span className="font-mono">TourEscrow.sol</span>{' '}
                 dikeluarkan dari simulasi pengemasan blok karena selalu <em>revert</em> 30/30 (<span className="font-mono">23.742,6 gas</span> transaksi gagal), sehingga angka kapasitas teoretis dari transaksi gagal tidak ditampilkan.
               </p>
+              {onOpenAnvilChart && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={onOpenAnvilChart}
+                    className="inline-flex items-center gap-1.5 border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer"
+                  >
+                    Lihat Grafik Uji Beban Anvil (Gambar 4.11 &amp; Tabel 4.4) di Evidence Hub &rarr;
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

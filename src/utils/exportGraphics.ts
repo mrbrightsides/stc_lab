@@ -1,4 +1,5 @@
 import { formatDecimal, formatIdr, formatInt, formatWeiToEth } from './formatters';
+import type { AnvilOriginalLoadEntry } from '../data/dissertationBaselines';
 import type { AttackSuiteResponse, BenchmarkResponse, TrustBoundaryVerdict } from '../types/lab';
 
 function triggerCanvasPngDownload(canvas: HTMLCanvasElement, filename: string): void {
@@ -487,4 +488,389 @@ export function downloadTrustBoundaryPng(attacks: AttackSuiteResponse): void {
   );
 
   triggerCanvasPngDownload(canvas, 'stc-trust-boundary-v1-v2.png');
+}
+
+export function downloadAnvilLoadtestPng(
+  rows: AnvilOriginalLoadEntry[],
+  summary: {
+    totalSubmitted: number;
+    totalConfirmed: number;
+    reservationMaxTps: number;
+    traceabilityMaxTps: number;
+    slotSeconds: number;
+    blockGasLimit: number;
+  },
+): void {
+  const width = 1360;
+  const height = 650;
+  const dpr = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.scale(dpr, dpr);
+
+  // White publication background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+
+  // Header band
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(1, 1, width - 2, 92);
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.moveTo(0, 93);
+  ctx.lineTo(width, 93);
+  ctx.stroke();
+
+  ctx.fillStyle = '#1d4ed8';
+  ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText('STC LAB · UJI BEBAN KODE KONTRAK ASLI ANVIL (TABEL 4.4 / GAMBAR 4.11)', 32, 28);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '700 21px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText('Latensi Konfirmasi dan Throughput pada Uji Beban Kode Kontrak Asli', 32, 56);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(
+    `Node Anvil Lokal (Slot ${summary.slotSeconds}s · Block Gas Limit ${formatInt(summary.blockGasLimit)})  |  ${formatInt(summary.totalConfirmed)} / ${formatInt(summary.totalSubmitted)} tx terkonfirmasi  |  Batas ±${formatDecimal(summary.reservationMaxTps, 1)} & ±${formatDecimal(summary.traceabilityMaxTps, 1)} tx/s`,
+    32,
+    78,
+  );
+
+  const rates = [2, 5, 10, 20, 40];
+  const seriesMeta: Array<{
+    workload: AnvilOriginalLoadEntry['workload'];
+    label: string;
+    solid: string;
+    p95: string;
+    marker: 'circle' | 'square' | 'triangle';
+  }> = [
+    {
+      workload: 'Reservation (SmartReservation.sol)',
+      label: 'makeReservation()',
+      solid: '#1d4ed8',
+      p95: '#60a5fa',
+      marker: 'circle',
+    },
+    {
+      workload: 'Traceability (TraceabilityTransaction.sol)',
+      label: 'recordTransaction()',
+      solid: '#ea580c',
+      p95: '#fdba74',
+      marker: 'square',
+    },
+    {
+      workload: 'Escrow (TourPackageEscrow.sol)',
+      label: 'completeActivity()',
+      solid: '#16a34a',
+      p95: '#86efac',
+      marker: 'triangle',
+    },
+  ];
+
+  const drawMarker = (
+    marker: 'circle' | 'square' | 'triangle',
+    cx: number,
+    cy: number,
+    color: string,
+    size = 4.5,
+  ) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (marker === 'circle') {
+      ctx.arc(cx, cy, size, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (marker === 'square') {
+      ctx.fillRect(cx - size + 0.5, cy - size + 0.5, size * 2 - 1, size * 2 - 1);
+    } else {
+      const h = size * 1.15;
+      ctx.moveTo(cx, cy - h);
+      ctx.lineTo(cx - size, cy + h * 0.85);
+      ctx.lineTo(cx + size, cy + h * 0.85);
+      ctx.closePath();
+      ctx.fill();
+    }
+  };
+
+  // Two panel areas
+  const panelW = 580;
+  const panelH = 420;
+  const topY = 140;
+  const leftX = 76;
+  const rightX = 735;
+
+  const drawPlotFrame = (ox: number, oy: number, pw: number, ph: number, title: string) => {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 15px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, ox + pw / 2, oy - 14);
+    ctx.textAlign = 'left';
+
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(ox, oy, pw, ph);
+  };
+
+  // --- Panel (a): Latensi konfirmasi ---
+  drawPlotFrame(leftX, topY, panelW, panelH, '(a) Latensi konfirmasi');
+  const xPosA = (r: number) => leftX + (r / 42) * panelW;
+  const yPosA = (sec: number) => topY + panelH - (sec / 160) * panelH;
+
+  for (const t of [0, 20, 40, 60, 80, 100, 120, 140]) {
+    const yy = yPosA(t);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(leftX, yy);
+    ctx.lineTo(leftX + panelW, yy);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(t), leftX - 8, yy + 4);
+  }
+  for (const r of rates) {
+    const xx = xPosA(r);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(xx, topY);
+    ctx.lineTo(xx, topY + panelH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(r), xx, topY + panelH + 18);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText('Laju beban (transaksi/detik)', leftX + panelW / 2, topY + panelH + 40);
+
+  ctx.save();
+  ctx.translate(24, topY + panelH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Latensi konfirmasi (detik)', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left';
+
+  for (const s of seriesMeta) {
+    const pts = rates
+      .map((r) => rows.find((item) => item.workload === s.workload && item.rateTps === r))
+      .filter((item): item is AnvilOriginalLoadEntry => Boolean(item));
+
+    // p95 dashed
+    ctx.save();
+    ctx.strokeStyle = s.p95;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const xx = xPosA(p.rateTps);
+      const yy = yPosA(p.p95LatencySec);
+      if (idx === 0) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    });
+    ctx.stroke();
+    ctx.restore();
+    pts.forEach((p) => drawMarker(s.marker, xPosA(p.rateTps), yPosA(p.p95LatencySec), s.p95, 3.8));
+
+    // mean solid
+    ctx.strokeStyle = s.solid;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const xx = xPosA(p.rateTps);
+      const yy = yPosA(p.meanLatencySec);
+      if (idx === 0) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    });
+    ctx.stroke();
+    pts.forEach((p) => drawMarker(s.marker, xPosA(p.rateTps), yPosA(p.meanLatencySec), s.solid, 4.5));
+  }
+
+  // Legend Panel (a)
+  ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  ctx.fillRect(leftX + 12, topY + 12, 198, 128);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(leftX + 12, topY + 12, 198, 128);
+  seriesMeta.forEach((s, idx) => {
+    const ry = topY + 28 + idx * 38;
+    ctx.strokeStyle = s.solid;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(leftX + 20, ry);
+    ctx.lineTo(leftX + 42, ry);
+    ctx.stroke();
+    drawMarker(s.marker, leftX + 31, ry, s.solid, 3.6);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(`${s.label} rerata`, leftX + 48, ry + 4);
+
+    ctx.save();
+    ctx.strokeStyle = s.p95;
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(leftX + 20, ry + 17);
+    ctx.lineTo(leftX + 42, ry + 17);
+    ctx.stroke();
+    ctx.restore();
+    drawMarker(s.marker, leftX + 31, ry + 17, s.p95, 3.3);
+    ctx.fillStyle = '#475569';
+    ctx.fillText(`${s.label} p95`, leftX + 48, ry + 21);
+  });
+
+  // --- Panel (b): Throughput ---
+  drawPlotFrame(rightX, topY, panelW, panelH, '(b) Throughput');
+  const xPosB = (r: number) => rightX + (r / 42) * panelW;
+  const yPosB = (tps: number) => topY + panelH - (tps / 42) * panelH;
+
+  for (const t of [0, 5, 10, 15, 20, 25, 30, 35, 40]) {
+    const yy = yPosB(t);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rightX, yy);
+    ctx.lineTo(rightX + panelW, yy);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(t), rightX - 8, yy + 4);
+  }
+  for (const r of rates) {
+    const xx = xPosB(r);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(xx, topY);
+    ctx.lineTo(xx, topY + panelH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(r), xx, topY + panelH + 18);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText('Laju beban (transaksi/detik)', rightX + panelW / 2, topY + panelH + 40);
+
+  ctx.save();
+  ctx.translate(rightX - 44, topY + panelH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Throughput tercapai (transaksi/detik)', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left';
+
+  // Diagonal y = x
+  ctx.save();
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xPosB(0.5), yPosB(0.5));
+  ctx.lineTo(xPosB(40), yPosB(40));
+  ctx.stroke();
+  ctx.restore();
+
+  // Horizontal saturation limits
+  ctx.save();
+  ctx.strokeStyle = '#1d4ed8';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(rightX, yPosB(13.33));
+  ctx.lineTo(rightX + panelW, yPosB(13.33));
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#1d4ed8';
+  ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('batas ±13,3 tx/s (±180 rb gas/tx)', rightX + panelW - 10, yPosB(13.33) - 6);
+
+  ctx.save();
+  ctx.strokeStyle = '#ea580c';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(rightX, yPosB(9.7));
+  ctx.lineTo(rightX + panelW, yPosB(9.7));
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#ea580c';
+  ctx.fillText('batas ±9,7 tx/s (±257 rb gas/tx)', rightX + panelW - 10, yPosB(9.7) + 14);
+  ctx.textAlign = 'left';
+
+  for (const s of seriesMeta) {
+    const pts = rates
+      .map((r) => rows.find((item) => item.workload === s.workload && item.rateTps === r))
+      .filter((item): item is AnvilOriginalLoadEntry => Boolean(item));
+
+    ctx.strokeStyle = s.solid;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const xx = xPosB(p.rateTps);
+      const yy = yPosB(p.achievedTps);
+      if (idx === 0) ctx.moveTo(xx, yy);
+      else ctx.lineTo(xx, yy);
+    });
+    ctx.stroke();
+    pts.forEach((p) => drawMarker(s.marker, xPosB(p.rateTps), yPosB(p.achievedTps), s.solid, 4.5));
+  }
+
+  // Legend Panel (b)
+  ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  ctx.fillRect(rightX + 12, topY + 12, 186, 86);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(rightX + 12, topY + 12, 186, 86);
+  seriesMeta.forEach((s, idx) => {
+    const ry = topY + 28 + idx * 18;
+    ctx.strokeStyle = s.solid;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(rightX + 20, ry);
+    ctx.lineTo(rightX + 42, ry);
+    ctx.stroke();
+    drawMarker(s.marker, rightX + 31, ry, s.solid, 3.6);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(s.label, rightX + 48, ry + 4);
+  });
+  ctx.save();
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([2.5, 3]);
+  ctx.beginPath();
+  ctx.moveTo(rightX + 20, topY + 82);
+  ctx.lineTo(rightX + 42, topY + 82);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText('throughput = beban', rightX + 48, topY + 86);
+
+  // Footer
+  ctx.fillStyle = '#64748b';
+  ctx.font = '400 11px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillText(
+    'Sumber: Hasil uji beban kode kontrak asli (loadtest_results_kontrak_asli.json) pada node Ethereum lokal Anvil · STC Lab',
+    32,
+    height - 20,
+  );
+
+  triggerCanvasPngDownload(canvas, 'stc-anvil-uji-beban-gambar-4-11.png');
 }
